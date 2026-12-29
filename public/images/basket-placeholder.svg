@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" fill="none">
+  <rect width="800" height="800" fill="#FAF3E8"/>
+  <rect x="36" y="36" width="728" height="728" rx="24" stroke="#E3D2B8" stroke-width="2" stroke-dasharray="8 8"/>
+  <circle cx="400" cy="340" r="140" fill="#FFFAF2" stroke="#E3D2B8" stroke-width="2"/>
+  <path d="M315 355H485L468 440C465.5 452 455 460 442.5 460H357.5C345 460 334.5 452 332 440L315 355Z" fill="#F3E3E6" stroke="#800020" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M300 355H500" stroke="#800020" stroke-width="6" stroke-linecap="round"/>
+  <path d="M342 355C342 298 368 265 400 265C432 265 458 298 458 355" stroke="#B8893B" stroke-width="5" stroke-linecap="round"/>
+  <path d="M400 315C384 298 358 302 356 320C354 338 378 348 400 355C422 348 446 338 444 320C442 302 416 298 400 315Z" fill="#800020" fill-opacity="0.22" stroke="#800020" stroke-width="3.5" stroke-linejoin="round"/>
+  <circle cx="400" cy="355" r="7" fill="#B8893B"/>
+  <text x="400" y="540" text-anchor="middle" fill="#2B1015" font-family="Georgia, serif" font-size="34" letter-spacing="3">AISH BASKETA</text>
+  <text x="400" y="578" text-anchor="middle" fill="#6B4A4F" font-family="sans-serif" font-size="16" letter-spacing="4">HANDCRAFTED GIFT HAMPERS</text>
+</svg>
