@@ -1,19 +1,17 @@
 import { NextResponse } from "next/server";
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
 import crypto from "node:crypto";
 import { requireAdminSession } from "@/lib/admin-auth";
 
 const MAX_FILE_SIZE_BYTES = 8 * 1024 * 1024; // 8 MB
 
-const MIME_TO_EXT: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/jpg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/avif": "avif",
-  "image/gif": "gif",
-};
+const ALLOWED_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+  "image/gif",
+]);
 
 export async function POST(request: Request) {
   try {
@@ -44,8 +42,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const ext = MIME_TO_EXT[file.type.toLowerCase()];
-    if (!ext) {
+    if (!ALLOWED_TYPES.has(file.type.toLowerCase())) {
       return NextResponse.json(
         {
           error:
@@ -55,28 +52,50 @@ export async function POST(request: Request) {
       );
     }
 
-    const uploadsDir = path.join(process.cwd(), "public", "uploads");
-    await mkdir(uploadsDir, { recursive: true });
+    const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+    const apiKey = process.env.CLOUDINARY_API_KEY;
+    const apiSecret = process.env.CLOUDINARY_API_SECRET;
 
-    const safeStem = path
-      .parse(file.name)
-      .name.toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 40);
+    if (!cloudName || !apiKey || !apiSecret) {
+      return NextResponse.json(
+        { error: "Cloudinary environment variables are not configured." },
+        { status: 500 }
+      );
+    }
 
-    const randomSuffix = crypto.randomBytes(4).toString("hex");
-    const filename = `${Date.now()}-${safeStem || "basket"}-${randomSuffix}.${ext}`;
-    const targetPath = path.join(uploadsDir, filename);
+    const timestamp = Math.floor(Date.now() / 1000);
+    const folder = "aish-basketa/products";
+    const signatureBase = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
+    const signature = crypto
+      .createHash("sha1")
+      .update(signatureBase)
+      .digest("hex");
 
-    const arrayBuffer = await file.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-    await writeFile(targetPath, buffer);
+    const uploadForm = new FormData();
+    uploadForm.append("file", file);
+    uploadForm.append("api_key", apiKey);
+    uploadForm.append("timestamp", String(timestamp));
+    uploadForm.append("folder", folder);
+    uploadForm.append("signature", signature);
 
-    return NextResponse.json(
-      { url: `/uploads/${filename}` },
-      { status: 201 }
+    const res = await fetch(
+      `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+      {
+        method: "POST",
+        body: uploadForm,
+      }
     );
+
+    const data = await res.json();
+    if (!res.ok || !data.secure_url) {
+      console.error("Cloudinary upload failed:", data);
+      return NextResponse.json(
+        { error: "Failed to upload image. Please try again." },
+        { status: 502 }
+      );
+    }
+
+    return NextResponse.json({ url: data.secure_url }, { status: 201 });
   } catch (error) {
     console.error("Image upload error:", error);
     return NextResponse.json(
